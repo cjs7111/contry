@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nation Master - 국가 운영 시뮬레이터 (선거제)</title>
+    <style>
+        :root {
+            --bg: #1a1a2e;
+            --panel: #16213e;
+            --accent: #e94560;
+            --gold: #f0c040;
+            --positive: #53d8a6;
+            --text: #eee;
+            --text2: #aab;
+            --warning: #ff6b6b;
+            --border: #2a3a5e;
+            --slider-track: #2a3050;
+            --btn: #0f3460;
+            --btn-hover: #1a5080;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', 'Noto Sans KR', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            user-select: none;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 1200px;
+            min-width: 900px;
+            height: 90vh;
+            min-height: 700px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* ============ 시작 화면 ============ */
+        .start-screen {
+            position: absolute;
+            inset: 0;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            gap: 30px;
+            transition: opacity 0.5s;
+        }
+        .start-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .start-screen h1 {
+            font-size: 3em;
+            letter-spacing: 4px;
+            color: var(--gold);
+            text-shadow: 0 0 30px rgba(240, 192, 64, 0.5);
+        }
+        .start-screen .subtitle {
+            color: var(--text2);
+            font-size: 1.1em;
+            margin-top: -20px;
+        }
+        .start-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 30px 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 380px;
+        }
+        .start-card label {
+            font-size: 0.9em;
+            color: var(--text2);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .start-card input {
+            background: #0d1b33;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 1em;
+            outline: none;
+            transition: border 0.3s;
+        }
+        .start-card input:focus {
+            border-color: var(--gold);
+        }
+        .difficulty-btns {
+            display: flex;
+            gap: 8px;
+        }
+        .diff-btn {
+            flex: 1;
+            padding: 10px;
+            background: #0d1b33;
+            border: 2px solid var(--border);
+            color: var(--text2);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        .diff-btn.active {
+            border-color: var(--gold);
+            color: var(--gold);
+            background: #1a2a40;
+        }
+        .diff-btn:hover {
+            border-color: var(--gold);
+        }
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 700;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+        .btn-primary {
+            background: var(--gold);
+            color: #1a1a2e;
+        }
+        .btn-primary:hover {
+            background: #f5d060;
+            box-shadow: 0 0 20px rgba(240, 192, 64, 0.4);
+        }
+        .btn-save {
+            background: var(--btn);
+            color: var(--text);
+            font-size: 0.8em;
+            padding: 8px 16px;
+        }
+        .btn-save:hover {
+            background: var(--btn-hover);
+        }
+        .btn-danger {
+            background: var(--accent);
+            color: #fff;
+        }
+        .btn-danger:hover {
+            background: #ff5a75;
+        }
+
+        /* ============ 헤더 ============ */
+        .header {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .stat-card {
+            flex: 1;
+            min-width: 100px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 14px;
+            text-align: center;
+        }
+        .stat-card .stat-label {
+            font-size: 0.7em;
+            color: var(--text2);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .stat-card .stat-value {
+            font-size: 1.3em;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+        .stat-value.positive {
+            color: var(--positive);
+        }
+        .stat-value.warning {
+            color: var(--warning);
+        }
+        .stat-value.gold {
+            color: var(--gold);
+        }
+        .turn-indicator {
+            background: var(--panel);
+            border: 1px solid var(--gold);
+            border-radius: 10px;
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+            color: var(--gold);
+        }
+
+        /* ============ 이벤트 알림 ============ */
+        .event-toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a1a2e;
+            border: 2px solid var(--gold);
+            border-radius: 12px;
+            padding: 16px 24px;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s;
+            text-align: center;
+            max-width: 500px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+        }
+        .event-toast.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .event-toast .event-icon {
+            font-size: 2em;
+        }
+        .event-toast .event-title {
+            font-weight: 700;
+            color: var(--gold);
+            margin: 4px 0;
+        }
+        .event-toast .event-desc {
+            color: var(--text2);
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        .event-toast button {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 6px;
+            background: var(--gold);
+            color: #1a1a2e;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* ============ 메인 ============ */
+        .main-content {
+            flex: 1;
+            display: flex;
+            gap: 12px;
+            min-height: 0;
+        }
+        .policy-panel {
+            flex: 1.6;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow: hidden;
+        }
+        .tabs {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 8px 14px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text2);
+            border-radius: 6px 6px 0 0;
+            cursor: pointer;
+            font-size: 0.8em;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            transition: all 0.3s;
+        }
+        .tab-btn.active {
+            background: #0d1b33;
+            color: var(--gold);
+            border-color: var(--gold);
+            border-bottom-color: #0d1b33;
+        }
+        .tab-btn:hover {
+            color: var(--text);
+            border-color: var(--text2);
+        }
+        .tab-content {
+            flex: 1;
+            background: #0d1b33;
+            border-radius: 0 8px 8px 8px;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .policy-slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .policy-slider-group .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85em;
+        }
+        .policy-slider-group .slider-label {
+            color: var(--text);
+            font-weight: 600;
+        }
+        .policy-slider-group .slider-val {
+            color: var(--gold);
+            font-weight: 700;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: var(--slider-track);
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--gold);
+            cursor: pointer;
+            border: 2px solid #fff;
+            transition: all 0.2s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 15px rgba(240, 192, 64, 0.5);
+        }
+        .policy-desc {
+            font-size: 0.75em;
+            color: var(--text2);
+            margin-top: -8px;
+        }
+
+        /* ============ 사이드바 ============ */
+        .sidebar {
+            flex: 0.8;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .info-box {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+        }
+        .info-box h3 {
+            font-size: 0.8em;
+            color: var(--text2);
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+        .approval-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 6px 0;
+            font-size: 0.85em;
+        }
+        .approval-bar-bg {
+            flex: 1;
+            height: 8px;
+            background: #1a2a40;
+            border-radius: 4px;
+            margin: 0 10px;
+            overflow: hidden;
+        }
+        .approval-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.6s ease;
+        }
+        .approval-bar-fill.rich {
+            background: #c9a84c;
+        }
+        .approval-bar-fill.middle {
+            background: #5b9bd5;
+        }
+        .approval-bar-fill.poor {
+            background: #e07b5a;
+        }
+        .approval-bar-fill.danger {
+            background: var(--accent);
+            animation: blink 0.6s infinite;
+        }
+        @keyframes blink {
+            50% {
+                opacity: 0.5;
+            }
+        }
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .btn-row button {
+            flex: 1;
+            min-width: 60px;
+        }
+        .save-slots {
+            display: flex;
+            gap: 6px;
+        }
+        .save-slot {
+            flex: 1;
+            font-size: 0.7em;
+            padding: 8px;
+            border-radius: 6px;
+            background: #0d1b33;
+            border: 1px solid var(--border);
+            color: var(--text2);
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .save-slot:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+        .save-slot.used {
+            border-color: var(--positive);
+            color: var(--positive);
+        }
+
+        /* ============ 모달 ============ */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 150;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-box {
+            background: var(--panel);
+            border: 2px solid var(--gold);
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+        .modal-box h2 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+        }
+        .modal-box .modal-icon {
+            font-size: 4em;
+        }
+        .modal-box p {
+            color: var(--text2);
+            margin-bottom: 20px;
+        }
+        .modal-box .btn {
+            margin: 4px;
+            display: inline-block;
+        }
+        .shake {
+            animation: shake 0.5s ease;
+        }
+        @keyframes shake {
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+            20% {
+                transform: translateX(-8px);
+            }
+            40% {
+                transform: translateX(8px);
+            }
+            60% {
+                transform: translateX(-5px);
+            }
+            80% {
+                transform: translateX(5px);
+            }
+        }
+        .number-pop {
+            animation: popIn 0.4s ease;
+        }
+        @keyframes popIn {
+            0% {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.1);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container" id="gameContainer">
+        <!-- 시작 화면 -->
+        <div class="start-screen" id="startScreen">
+            <h1>🌍 NATION MASTER</h1>
+            <p class="subtitle">국가 운영 시뮬레이터 (5년 임기 선거제)</p>
+            <div class="start-card">
+                <label>국가 이름</label>
+                <input type="text" id="nationNameInput" placeholder="예: 대한민국" value="신한국" maxlength="20">
+                <label>난이도</label>
+                <div class="difficulty-btns" id="difficultyBtns">
+                    <div class="diff-btn" data-diff="easy">😊 쉬움</div>
+                    <div class="diff-btn active" data-diff="normal">😐 보통</div>
+                    <div class="diff-btn" data-diff="hard">😈 어려움</div>
+                </div>
+                <button class="btn btn-primary" onclick="startGame()" style="margin-top:8px;">🚀 게임 시작</button>
+                <div style="font-size:0.75em;color:var(--text2);text-align:center;margin-top:8px;">
+                    매 5년(60턴)마다 선거! 지지율 50% 이상으로 연임하세요
+                </div>
+                <div class="save-slots" id="startSaveSlots">
+                    <div class="save-slot" onclick="loadGame(1)">슬롯 1</div>
+                    <div class="save-slot" onclick="loadGame(2)">슬롯 2</div>
+                    <div class="save-slot" onclick="loadGame(3)">슬롯 3</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 이벤트 토스트 -->
+        <div class="event-toast" id="eventToast">
+            <div class="event-icon" id="eventIcon"></div>
+            <div class="event-title" id="eventTitle"></div>
+            <div class="event-desc" id="eventDesc"></div>
+            <button onclick="dismissEvent()">확인</button>
+        </div>
+
+        <!-- 게임오버/선거 모달 -->
+        <div class="modal-overlay" id="gameOverModal">
+            <div class="modal-box" id="gameOverBox">
+                <div class="modal-icon" id="modalIcon"></div>
+                <h2 id="modalTitle"></h2>
+                <p id="modalDesc"></p>
+                <div id="modalButtons"></div>
+            </div>
+        </div>
+
+        <!-- 헤더 -->
+        <div class="header" id="headerStats">
+            <div class="stat-card">
+                <div class="stat-label">📅 턴 (임기.년.월)</div>
+                <div class="stat-value gold" id="statTurn">1기 1년 1월</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">💰 GDP</div>
+                <div class="stat-value gold" id="statGdp">1,000B</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">🏦 예산</div>
+                <div class="stat-value" id="statBudget">500B</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">📈 GDP성장률</div>
+                <div class="stat-value" id="statGrowth">2.5%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">📊 물가상승률</div>
+                <div class="stat-value" id="statInflation">2.0%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">👥 인구</div>
+                <div class="stat-value" id="statPopulation">50M</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">🔧 실업률</div>
+                <div class="stat-value" id="statUnemployment">4.5%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">👍 총 지지율</div>
+                <div class="stat-value" id="statApproval">50%</div>
+            </div>
+        </div>
+
+        <!-- 메인 -->
+        <div class="main-content">
+            <div class="policy-panel">
+                <div class="tabs" id="tabs">
+                    <button class="tab-btn active" data-tab="economy">💰 경제</button>
+                    <button class="tab-btn" data-tab="welfare">🏥 복지</button>
+                    <button class="tab-btn" data-tab="military">🛡️ 국방</button>
+                    <button class="tab-btn" data-tab="diplomacy">🌐 외교</button>
+                    <button class="tab-btn" data-tab="environment">🌿 환경</button>
+                    <button class="tab-btn" data-tab="education">📚 교육</button>
+                </div>
+                <div class="tab-content" id="tabContent"></div>
+            </div>
+            <div class="sidebar">
+                <div class="info-box">
+                    <h3>📊 계층별 지지율</h3>
+                    <div class="approval-item">
+                        <span>💰 부유층</span>
+                        <div class="approval-bar-bg"><div class="approval-bar-fill rich" id="barRich" style="width:60%"></div></div>
+                        <span id="valRich">60%</span>
+                    </div>
+                    <div class="approval-item">
+                        <span>👔 중산층</span>
+                        <div class="approval-bar-bg"><div class="approval-bar-fill middle" id="barMiddle" style="width:50%"></div></div>
+                        <span id="valMiddle">50%</span>
+                    </div>
+                    <div class="approval-item">
+                        <span>👷 서민층</span>
+                        <div class="approval-bar-bg"><div class="approval-bar-fill poor" id="barPoor" style="width:40%"></div></div>
+                        <span id="valPoor">40%</span>
+                    </div>
+                </div>
+                <div class="info-box">
+                    <h3>⚙️ 컨트롤</h3>
+                    <div class="btn-row">
+                        <button class="btn btn-primary" onclick="nextTurn()" style="flex:2;">▶ 턴 실행</button>
+                    </div>
+                    <div class="btn-row" style="margin-top:8px;">
+                        <button class="btn btn-save" onclick="saveGame(1)">💾 저장1</button>
+                        <button class="btn btn-save" onclick="saveGame(2)">💾 저장2</button>
+                        <button class="btn btn-save" onclick="saveGame(3)">💾 저장3</button>
+                    </div>
+                    <div class="btn-row" style="margin-top:4px;">
+                        <button class="btn btn-save" onclick="loadGame(1)">📂 불러오기1</button>
+                        <button class="btn btn-save" onclick="loadGame(2)">📂 불러오기2</button>
+                        <button class="btn btn-save" onclick="loadGame(3)">📂 불러오기3</button>
+                    </div>
+                </div>
+                <div class="info-box">
+                    <h3>🏛️ 국가 정보</h3>
+                    <div style="font-size:0.85em;color:var(--text2);" id="nationInfo">
+                        국가: 신한국<br>난이도: 보통<br>현재 임기: 1기
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 게임 상태 ====================
+        const TERM_LENGTH = 60; // 5년 = 60턴
+
+        let gameState = {
+            nationName: '신한국',
+            difficulty: 'normal',
+            term: 1, // 현재 임기
+            turn: 1, // 현재 임기 내 턴 (1~60)
+            budget: 500,
+            gdp: 1000,
+            gdpGrowth: 2.5,
+            inflation: 2.0,
+            population: 50,
+            unemployment: 4.5,
+            approval: { rich: 60, middle: 50, poor: 40 },
+            policies: {
+                economy: { corpTax: 25, minWage: 10, tradeOpen: 50 },
+                welfare: { basicIncome: 0, healthcare: 30, pension: 40 },
+                military: { budget: 30, conscription: false },
+                diplomacy: { alliances: 2, treaties: 1, openness: 50 },
+                environment: { carbonTax: 10, greenInvestment: 20 },
+                education: { budget: 25, tuitionSupport: 50 }
+            },
+            history: [] // 지지율 추이
+        };
+
+        let currentTab = 'economy';
+        let pendingEvent = null;
+        let gameOver = false;
+
+        // ==================== 초기화 ====================
+        function initGameState(difficulty) {
+            const bases = {
+                easy: { budget: 800, gdp: 1500, gdpGrowth: 3.5, inflation: 1.5, unemployment: 3.0, approval: { rich: 70,
+                        middle: 65, poor: 55 }, population: 55 },
+                normal: { budget: 500, gdp: 1000, gdpGrowth: 2.5, inflation: 2.0, unemployment: 4.5, approval: { rich: 60,
+                        middle: 50, poor: 40 }, population: 50 },
+                hard: { budget: 200, gdp: 600, gdpGrowth: 1.0, inflation: 4.0, unemployment: 7.0, approval: { rich: 40,
+                        middle: 35, poor: 25 }, population: 40 }
+            };
+            const b = bases[difficulty] || bases.normal;
+            gameState = {
+                nationName: document.getElementById('nationNameInput').value || '신한국',
+                difficulty: difficulty,
+                term: 1,
+                turn: 1,
+                budget: b.budget,
+                gdp: b.gdp,
+                gdpGrowth: b.gdpGrowth,
+                inflation: b.inflation,
+                population: b.population,
+                unemployment: b.unemployment,
+                approval: { ...b.approval },
+                policies: {
+                    economy: { corpTax: 25, minWage: 10, tradeOpen: 50 },
+                    welfare: { basicIncome: 0, healthcare: 30, pension: 40 },
+                    military: { budget: 30, conscription: false },
+                    diplomacy: { alliances: 2, treaties: 1, openness: 50 },
+                    environment: { carbonTax: 10, greenInvestment: 20 },
+                    education: { budget: 25, tuitionSupport: 50 }
+                },
+                history: [{ term: 1, turn: 1, approval: totalApproval(b.approval) }]
+            };
+            gameOver = false;
+            pendingEvent = null;
+            document.getElementById('eventToast').classList.remove('show');
+            document.getElementById('gameOverModal').classList.remove('show');
+            updateAllUI();
+        }
+
+        function totalApproval(a) {
+            return Math.round((a.rich * 0.2 + a.middle * 0.45 + a.poor * 0.35));
+        }
+
+        // ==================== 시작 화면 ====================
+        document.getElementById('difficultyBtns').addEventListener('click', function(e) {
+            if (e.target.classList.contains('diff-btn')) {
+                document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+            }
+        });
+
+        function startGame() {
+            const diff = document.querySelector('.diff-btn.active')?.dataset?.diff || 'normal';
+            initGameState(diff);
+            document.getElementById('startScreen').classList.add('hidden');
+            updateAllUI();
+            updateSaveSlotUI();
+        }
+
+        function restartGame() {
+            document.getElementById('gameOverModal').classList.remove('show');
+            document.getElementById('startScreen').classList.remove('hidden');
+            gameOver = false;
+        }
+
+        // ==================== 탭 전환 ====================
+        document.getElementById('tabs').addEventListener('click', function(e) {
+            if (e.target.classList.contains('tab-btn')) {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentTab = e.target.dataset.tab;
+                renderTabContent();
+            }
+        });
+
+        function renderTabContent() {
+            const container = document.getElementById('tabContent');
+            const p = gameState.policies[currentTab];
+            let html = '';
+
+            switch (currentTab) {
+                case 'economy':
+                    html += sliderHTML('corpTax', '법인세율', 0, 50, p.corpTax, '%', '기업 투자에 영향. 높으면 세수 증가, 낮으면 기업 투자 활성화');
+                    html += sliderHTML('minWage', '최저임금', 5, 25, p.minWage, '$/h', '높으면 소비 증가, 낮으면 실업률 감소');
+                    html += sliderHTML('tradeOpen', '무역 개방도', 10, 100, p.tradeOpen, '%',
+                        '높으면 수출입 활발, 낮으면 내수 중심');
+                    break;
+                case 'welfare':
+                    html += sliderHTML('basicIncome', '기초생활보장', 0, 30, p.basicIncome, 'B$',
+                        '서민층 지지율 상승, 예산 부담 증가');
+                    html += sliderHTML('healthcare', '의료보험 지원', 10, 80, p.healthcare, '%', '국민 건강과 중산층 지지에 영향');
+                    html += sliderHTML('pension', '연금 지급률', 20, 80, p.pension, '%', '노령층 지지율, 장기 예산 부담');
+                    break;
+                case 'military':
+                    html += sliderHTML('budget', '군사 예산', 10, 80, p.budget, 'B$', '국방력과 국제적 위상에 영향');
+                    html += toggleHTML('conscription', '징병제', p.conscription, '징병제', '모병제');
+                    break;
+                case 'diplomacy':
+                    html += sliderHTML('alliances', '동맹국 수', 0, 10, p.alliances, '개국', '많을수록 외교적 안정, 유지비 증가');
+                    html += sliderHTML('treaties', '무역협정', 0, 8, p.treaties, '건', '경제 성장 촉진, 국내 산업 경쟁 심화');
+                    html += sliderHTML('openness', '개방 정책', 20, 100, p.openness, '%', '관광/문화 교류, 안보 리스크');
+                    break;
+                case 'environment':
+                    html += sliderHTML('carbonTax', '탄소세', 0, 40, p.carbonTax, '$/t', '환경 보호, 기업 비용 증가');
+                    html += sliderHTML('greenInvestment', '재생에너지 투자', 5, 60, p.greenInvestment, 'B$',
+                    '장기적 지속가능성, 단기 예산 부담');
+                    break;
+                case 'education':
+                    html += sliderHTML('budget', '교육 예산', 10, 60, p.budget, 'B$', '인재 양성, 장기 GDP 성장률에 영향');
+                    html += sliderHTML('tuitionSupport', '등록금 지원', 0, 100, p.tuitionSupport, '%', '중산층/서민층 지지율 상승');
+                    break;
+            }
+            container.innerHTML = html;
+
+            // 슬라이더 이벤트 연결
+            container.querySelectorAll('input[type="range"]').forEach(slider => {
+                slider.addEventListener('input', function() {
+                    const key = this.dataset.key;
+                    gameState.policies[currentTab][key] = parseFloat(this.value);
+                    const valSpan = this.parentElement.querySelector('.slider-val');
+                    if (valSpan) {
+                        const unit = this.dataset.unit || '';
+                        if (key === 'conscription') {
+                            valSpan.textContent = this.value == 1 ? '징병제' : '모병제';
+                        } else {
+                            valSpan.textContent = this.value + unit;
+                        }
+                    }
+                });
+            });
+        }
+
+        function sliderHTML(key, label, min, max, value, unit, desc) {
+            return `
+            <div class="policy-slider-group">
+              <div class="slider-header">
+                <span class="slider-label">${label}</span>
+                <span class="slider-val">${value}${unit}</span>
+              </div>
+              <input type="range" min="${min}" max="${max}" value="${value}" step="1" data-key="${key}" data-unit="${unit}">
+              <div class="policy-desc">${desc}</div>
+            </div>`;
+        }
+
+        function toggleHTML(key, label, value, trueLabel, falseLabel) {
+            val = value ? 1 : 0;
+            return `
+            <div class="policy-slider-group">
+              <div class="slider-header">
+                <span class="slider-label">${label}</span>
+                <span class="slider-val">${value ? trueLabel : falseLabel}</span>
+              </div>
+              <input type="range" min="0" max="1" value="${val}" step="1" data-key="${key}" data-unit="">
+              <div class="policy-desc">클릭하여 전환</div>
+            </div>`;
+        }
+
+        // ==================== UI 업데이트 ====================
+        function updateAllUI() {
+            const gs = gameState;
+            const termYear = Math.floor((gs.turn - 1) / 12) + 1;
+            const month = ((gs.turn - 1) % 12) + 1;
+            document.getElementById('statTurn').textContent = `${gs.term}기 ${termYear}년 ${month}월`;
+            document.getElementById('statGdp').textContent = gs.gdp.toFixed(0) + 'B';
+            document.getElementById('statBudget').textContent = gs.budget.toFixed(0) + 'B';
+            document.getElementById('statGrowth').textContent = gs.gdpGrowth.toFixed(1) + '%';
+            document.getElementById('statInflation').textContent = gs.inflation.toFixed(1) + '%';
+            document.getElementById('statPopulation').textContent = gs.population.toFixed(1) + 'M';
+            document.getElementById('statUnemployment').textContent = gs.unemployment.toFixed(1) + '%';
+
+            const totalApp = totalApproval(gs.approval);
+            const appEl = document.getElementById('statApproval');
+            appEl.textContent = totalApp + '%';
+            appEl.className = 'stat-value ' + (totalApp < 20 ? 'warning number-pop' : totalApp > 60 ? 'positive' : 'gold');
+
+            document.getElementById('valRich').textContent = gs.approval.rich + '%';
+            document.getElementById('valMiddle').textContent = gs.approval.middle + '%';
+            document.getElementById('valPoor').textContent = gs.approval.poor + '%';
+            document.getElementById('barRich').style.width = gs.approval.rich + '%';
+            document.getElementById('barMiddle').style.width = gs.approval.middle + '%';
+            document.getElementById('barPoor').style.width = gs.approval.poor + '%';
+
+            ['barRich', 'barMiddle', 'barPoor'].forEach(id => {
+                const el = document.getElementById(id);
+                const val = parseFloat(el.style.width);
+                if (val < 20) el.classList.add('danger');
+                else el.classList.remove('danger');
+            });
+
+            document.getElementById('nationInfo').innerHTML = `
+            국가: ${gs.nationName}<br>
+            난이도: ${gs.difficulty === 'easy' ? '쉬움' : gs.difficulty === 'hard' ? '어려움' : '보통'}<br>
+            현재 임기: ${gs.term}기 (${termYear}년차)
+          `;
+
+            const budgetEl = document.getElementById('statBudget');
+            if (gs.budget < 50) budgetEl.classList.add('warning');
+            else budgetEl.classList.remove('warning');
+
+            renderTabContent();
+            updateSaveSlotUI();
+        }
+
+        function updateSaveSlotUI() {
+            for (let i = 1; i <= 3; i++) {
+                const data = localStorage.getItem('nationMaster_v2_slot_' + i);
+                const slots = document.querySelectorAll('.save-slot');
+                slots.forEach(s => {
+                    if (s.textContent.includes(i)) {
+                        if (data) s.classList.add('used');
+                        else s.classList.remove('used');
+                    }
+                });
+            }
+        }
+
+        // ==================== 턴 진행 ====================
+        function nextTurn() {
+            if (gameOver) return;
+            const gs = gameState;
+            const p = gs.policies;
+
+            // 1. 세금 수입 계산
+            const taxRevenue = gs.gdp * (p.economy.corpTax / 100) * 0.35 + gs.population * (p.economy.minWage /
+                15) * 0.8;
+
+            // 2. 지출 계산
+            const welfareSpending = p.welfare.basicIncome * 1.5 + p.welfare.healthcare * 0.8 + p.welfare.pension * 0.6;
+            const militarySpending = p.military.budget * 1.2;
+            const diplomacySpending = p.diplomacy.alliances * 3 + p.diplomacy.treaties * 2;
+            const envSpending = p.environment.greenInvestment * 0.9;
+            const eduSpending = p.education.budget * 1.1 + p.education.tuitionSupport * 0.4;
+            const totalSpending = welfareSpending + militarySpending + diplomacySpending + envSpending + eduSpending + 30;
+
+            // 3. 예산 업데이트
+            gs.budget += taxRevenue - totalSpending;
+
+            // 4. GDP 성장률 계산
+            const corpTaxEffect = (25 - p.economy.corpTax) * 0.08;
+            const tradeEffect = (p.economy.tradeOpen - 40) * 0.05;
+            const educationEffect = (p.education.budget - 20) * 0.04;
+            const infraEffect = (p.environment.greenInvestment - 15) * 0.02;
+            const worldEconomy = (Math.random() - 0.5) * 2;
+            gs.gdpGrowth = Math.max(-5, Math.min(8,
+                2.0 + corpTaxEffect + tradeEffect + educationEffect + infraEffect + worldEconomy +
+                (gs.difficulty === 'easy' ? 1 : gs.difficulty === 'hard' ? -1.5 : 0)
+            ));
+
+            // 5. GDP 업데이트
+            gs.gdp = Math.max(50, gs.gdp * (1 + gs.gdpGrowth / 100));
+
+            // 6. 인플레이션
+            const demandPull = gs.gdpGrowth * 0.3;
+            const costPush = p.environment.carbonTax * 0.05 + p.economy.minWage * 0.08;
+            gs.inflation = Math.max(0.5, Math.min(15, 2.0 + demandPull + costPush + (Math.random() - 0.5) * 1.5 +
+                (gs.difficulty === 'hard' ? 1.5 : 0)
+            ));
+
+            // 7. 실업률
+            const minWageEffect = (p.economy.minWage - 10) * 0.3;
+            const growthEffect = -gs.gdpGrowth * 0.4;
+            gs.unemployment = Math.max(1.5, Math.min(15, 4.5 + minWageEffect + growthEffect + (Math.random() - 0.5) * 1));
+
+            // 8. 인구 변화
+            const birthRate = 0.05 + p.welfare.healthcare * 0.002;
+            const migration = p.diplomacy.openness * 0.003 - 0.1;
+            gs.population = Math.max(10, gs.population * (1 + (birthRate + migration) / 100));
+
+            // 9. 지지율 변화
+            const richApprovalChange = (p.economy.corpTax < 20 ? 3 : -2) + (p.environment.carbonTax < 15 ? 1 : -2) + (Math
+            .random() - 0.5) * 4;
+            const middleApprovalChange = (p.education.tuitionSupport - 40) * 0.15 + (p.welfare.healthcare - 30) * 0.2 + (gs
+                .unemployment < 5 ? 2 : -3) + (Math.random() - 0.5) * 3;
+            const poorApprovalChange = (p.welfare.basicIncome - 5) * 0.5 + (p.economy.minWage - 8) * 0.8 + (gs.inflation < 3 ?
+                2 : -4) + (Math.random() - 0.5) * 3;
+
+            gs.approval.rich = Math.max(5, Math.min(95, gs.approval.rich + richApprovalChange));
+            gs.approval.middle = Math.max(5, Math.min(95, gs.approval.middle + middleApprovalChange));
+            gs.approval.poor = Math.max(5, Math.min(95, gs.approval.poor + poorApprovalChange));
+
+            // 10. 랜덤 이벤트
+            const eventChance = gs.difficulty === 'easy' ? 0.25 : gs.difficulty === 'hard' ? 0.6 : 0.4;
+            let eventMsg = null;
+            if (Math.random() < eventChance) {
+                eventMsg = generateRandomEvent();
+            }
+
+            // 11. 턴 증가
+            gs.turn++;
+            gs.history.push({ term: gs.term, turn: gs.turn, approval: totalApproval(gs.approval) });
+
+            // 12. 자동 저장
+            autoSave();
+
+            // 13. UI 업데이트
+            updateAllUI();
+
+            // 14. 이벤트 표시
+            if (eventMsg) {
+                showEventToast(eventMsg);
+                return; // 이벤트 확인 후 선거 체크
+            }
+
+            // 15. 게임오버 / 선거 체크
+            checkTermEnd();
+        }
+
+        function generateRandomEvent() {
+            const events = [
+                { icon: '📈', title: '세계 경제 호황', desc: '글로벌 경기 상승으로 수출이 증가했습니다!', effect: () => { gameState.gdpGrowth += 1.5;
+                        gameState.budget += 30; } },
+                { icon: '📉', title: '세계 경제 불황', desc: '글로벌 경기 침체로 수출이 감소했습니다.', effect: () => { gameState.gdpGrowth -= 1.5;
+                        gameState.budget -= 20; } },
+                { icon: '⛽', title: '유가 급등', desc: '국제 유가가 급등하여 물가가 상승했습니다.', effect: () => { gameState.inflation += 2;
+                        gameState.budget -= 15; } },
+                { icon: '🌪️', title: '자연 재해', desc: '대규모 태풍 피해로 복구 예산이 필요합니다.', effect: () => { gameState.budget -= 40;
+                        gameState.gdpGrowth -= 0.5; } },
+                { icon: '🏭', title: '기술 혁신', desc: '국내 기업의 획기적 기술 개발로 생산성이 향상되었습니다!', effect: () => { gameState.gdpGrowth += 2;
+                        gameState.unemployment -= 1; } },
+                { icon: '🦠', title: '전염병 유행', desc: '예상치 못한 전염병으로 의료 지출이 증가했습니다.', effect: () => { gameState.budget -= 30;
+                        gameState.population -= 0.5;
+                        gameState.approval.middle -= 5; } },
+                { icon: '🤝', title: '국제 협정 제안', desc: '주변국이 유리한 무역 협정을 제안했습니다. 외교적 이득!', effect: () => { gameState.policies
+                        .diplomacy.treaties = Math.min(8, gameState.policies.diplomacy.treaties + 1);
+                        gameState.gdpGrowth += 0.8; } },
+                { icon: '📰', title: '정치 스캔들', desc: '야당의 대규모 부패 스캔들로 여당 지지율이 반사 이익을 얻었습니다.', effect: () => { gameState
+                        .approval.rich += 5;
+                        gameState.approval.middle += 3; } },
+                { icon: '🏗️', title: '인프라 붕괴 사고', desc: '노후화된 교량 붕괴로 긴급 보수 예산이 필요합니다.', effect: () => { gameState.budget -=
+                        35;
+                        gameState.approval.middle -= 4; } },
+                { icon: '🌾', title: '풍년', desc: '올해 농작물이 대풍작입니다! 식료품 물가가 안정되었습니다.', effect: () => { gameState.inflation -= 1;
+                        gameState.approval.poor += 4; } },
+            ];
+
+            const event = events[Math.floor(Math.random() * events.length)];
+            event.effect();
+            return event;
+        }
+
+        function showEventToast(event) {
+            pendingEvent = event;
+            document.getElementById('eventIcon').textContent = event.icon;
+            document.getElementById('eventTitle').textContent = event.title;
+            document.getElementById('eventDesc').textContent = event.desc;
+            document.getElementById('eventToast').classList.add('show');
+            updateAllUI();
+        }
+
+        function dismissEvent() {
+            document.getElementById('eventToast').classList.remove('show');
+            pendingEvent = null;
+            checkTermEnd();
+        }
+
+        function checkTermEnd() {
+            if (pendingEvent) return;
+            const gs = gameState;
+            const totalApp = totalApproval(gs.approval);
+
+            // 즉시 게임오버 조건
+            if (gs.budget < -200 || totalApp <= 0) {
+                gameOver = true;
+                const modal = document.getElementById('gameOverModal');
+                document.getElementById('modalIcon').textContent = '💀';
+                document.getElementById('modalTitle').textContent = '게임 오버';
+                document.getElementById('modalDesc').textContent =
+                    gs.budget < -200 ?
+                    `국가 부도! 예산이 ${gs.budget.toFixed(0)}B로 바닥났습니다.` :
+                    '지지율이 0%로 떨어졌습니다. 국민들이 당신을 탄핵했습니다.';
+                document.getElementById('modalButtons').innerHTML =
+                    '<button class="btn btn-primary" onclick="restartGame()">🔄 새 게임</button>';
+                modal.classList.add('show');
+                document.getElementById('gameOverBox').classList.add('shake');
+                setTimeout(() => document.getElementById('gameOverBox').classList.remove('shake'), 500);
+                return;
+            }
+
+            // 임기 종료 (60턴 = 5년)
+            if (gs.turn > TERM_LENGTH) {
+                gameOver = true; // 선거 결과 나올 때까지 일시 정지
+                const modal = document.getElementById('gameOverModal');
+
+                if (totalApp >= 50) {
+                    // 연임 성공
+                    document.getElementById('modalIcon').textContent = '🎉';
+                    document.getElementById('modalTitle').textContent = '재선 성공!';
+                    document.getElementById('modalDesc').textContent =
+                        `축하합니다! ${gs.term}기 임기를 마치고 총 지지율 ${totalApp}%로 재선에 성공했습니다.\n다음 임기(${gs.term + 1}기)를 시작합니다.`;
+                    document.getElementById('modalButtons').innerHTML = `
+                <button class="btn btn-primary" onclick="startNextTerm()">▶ 다음 임기 시작</button>
+                <button class="btn btn-save" onclick="restartGame()">🔄 새 게임</button>
+              `;
+                } else {
+                    // 선거 패배
+                    document.getElementById('modalIcon').textContent = '📭';
+                    document.getElementById('modalTitle').textContent = '선거 패배';
+                    document.getElementById('modalDesc').textContent =
+                        `아쉽습니다. ${gs.term}기 임기를 마쳤지만 총 지지율 ${totalApp}%로 50%를 넘지 못해 선거에서 패배했습니다.\n최종 GDP: ${gs.gdp.toFixed(0)}B`;
+                    document.getElementById('modalButtons').innerHTML =
+                        '<button class="btn btn-primary" onclick="restartGame()">🔄 새 게임</button>';
+                }
+                modal.classList.add('show');
+            }
+        }
+
+        function startNextTerm() {
+            gameState.term++;
+            gameState.turn = 1;
+            gameOver = false;
+            pendingEvent = null;
+            document.getElementById('gameOverModal').classList.remove('show');
+            updateAllUI();
+            autoSave();
+        }
+
+        // ==================== 저장/불러오기 ====================
+        function saveGame(slot) {
+            const data = JSON.stringify(gameState);
+            localStorage.setItem('nationMaster_v2_slot_' + slot, data);
+            updateSaveSlotUI();
+        }
+
+        function loadGame(slot) {
+            const data = localStorage.getItem('nationMaster_v2_slot_' + slot);
+            if (!data) {
+                alert('저장된 게임이 없습니다.');
+                return;
+            }
+            try {
+                const parsed = JSON.parse(data);
+                if (parsed.term === undefined || parsed.turn === undefined) throw new Error('old format');
+                gameState = parsed;
+                gameOver = false;
+                pendingEvent = null;
+                document.getElementById('eventToast').classList.remove('show');
+                document.getElementById('gameOverModal').classList.remove('show');
+                document.getElementById('startScreen').classList.add('hidden');
+                updateAllUI();
+            } catch (e) {
+                alert('이전 버전 저장 데이터는 호환되지 않습니다. 새 게임을 시작해주세요.');
+            }
+        }
+
+        function autoSave() {
+            localStorage.setItem('nationMaster_v2_autosave', JSON.stringify(gameState));
+        }
+
+        // 자동저장 불러오기 (시작 시)
+        (function() {
+            const auto = localStorage.getItem('nationMaster_v2_autosave');
+            if (auto) {
+                try {
+                    const parsed = JSON.parse(auto);
+                    if (parsed.term && parsed.turn && parsed.turn > 1) {
+                        localStorage.setItem('nationMaster_v2_slot_1', auto);
+                    }
+                } catch (e) {}
+            }
+            updateSaveSlotUI();
+        })();
+
+        // ==================== 초기 렌더링 ====================
+        renderTabContent();
+        updateAllUI();
+    </script>
+</body>
+</html>
